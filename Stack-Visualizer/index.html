@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VizAlgo Pro | Premium DSA Suite</title>
+    <style>
+        :root {
+            --primary: #4a90e2; --secondary: #2c3e50; --accent: #e74c3c;
+            --success: #2ecc71; --warning: #f1c40f; --bg: #f8f9fa;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; scroll-behavior: smooth; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); color: #333; overflow-x: hidden; }
+
+        /* --- HERO --- */
+        .hero {
+            height: 100vh; background: linear-gradient(135deg, var(--primary), #1e3799);
+            display: flex; align-items: center; justify-content: center; text-align: center; color: white;
+        }
+        .hero-btn {
+            padding: 15px 40px; background: white; color: var(--primary); border: none;
+            border-radius: 50px; font-weight: 700; cursor: pointer; margin-top: 20px; transition: 0.3s;
+        }
+
+        /* --- LAYOUT --- */
+        .app-container { display: flex; height: 100vh; background: white; }
+        .sidebar { width: 280px; border-right: 1px solid #eee; padding: 30px 20px; overflow-y: auto; }
+        .logo { font-size: 1.6rem; font-weight: 900; color: var(--primary); margin-bottom: 30px; }
+        
+        .nav-label { font-size: 0.7rem; color: #999; text-transform: uppercase; margin: 15px 0 5px; display: block; }
+        .sidebar li { padding: 10px 15px; border-radius: 8px; cursor: pointer; transition: 0.2s; font-size: 0.9rem; list-style: none; }
+        .sidebar li:hover { background: #f0f4f8; }
+        .sidebar li.active { background: #eef5ff; color: var(--primary); font-weight: 700; }
+
+        .workspace { flex: 1; padding: 30px; background: var(--bg); overflow-y: auto; }
+        .dashboard-grid { display: grid; grid-template-columns: 350px 1fr; gap: 25px; }
+
+        /* --- UI CARDS --- */
+        .card { background: white; border-radius: 16px; padding: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.03); margin-bottom: 20px; }
+        input { width: 100%; padding: 12px; border: 2px solid #f0f0f0; border-radius: 10px; margin-bottom: 10px; }
+        .btn { padding: 10px; border-radius: 8px; border: none; font-weight: 700; cursor: pointer; color: white; width: 100%; margin: 5px 0; }
+        .btn-add { background: var(--success); }
+        .btn-algo { background: var(--primary); }
+
+        /* --- VISUALIZER --- */
+        .canvas { 
+            background: white; border-radius: 16px; min-height: 550px; position: relative; 
+            box-shadow: 0 4px 20px rgba(0,0,0,0.03); display: flex; align-items: center; justify-content: center;
+        }
+        
+        /* Node Types */
+        .node { 
+            width: 50px; height: 50px; background: var(--secondary); color: white; 
+            display: flex; align-items: center; justify-content: center; 
+            border-radius: 50%; font-weight: bold; position: relative; transition: 0.4s;
+        }
+        .node.rect { border-radius: 8px; width: 60px; }
+        
+        .searching { background: var(--warning) !important; transform: scale(1.2); }
+        .found { background: var(--success) !important; box-shadow: 0 0 20px var(--success); }
+        
+        /* Graph/Tree Connections */
+        .edge { position: absolute; height: 2px; background: #ddd; transform-origin: left center; z-index: 0; }
+
+        .log { height: 120px; overflow-y: auto; background: #222; color: #0f0; padding: 10px; font-family: monospace; font-size: 0.8rem; border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+    <section class="hero">
+        <div>
+            <h1>VizAlgo Pro Suite</h1>
+            <p>The Ultimate Data Structure and Algorithm Visualizer.</p>
+            <button class="hero-btn" onclick="document.getElementById('main').scrollIntoView()">Explore Dashboard</button>
+        </div>
+    </section>
+
+    <div class="app-container" id="main">
+        <aside class="sidebar">
+            <div class="logo">VizAlgo Pro</div>
+            
+            <span class="nav-label">Linear Structures</span>
+            <ul>
+                <li id="li-stack" class="active" onclick="setMode('stack')">Stack</li>
+                <li id="li-queue" onclick="setMode('queue')">Queue</li>
+                <li id="li-list" onclick="setMode('list')">Linked List</li>
+            </ul>
+
+            <span class="nav-label">Non-Linear</span>
+            <ul>
+                <li id="li-tree" onclick="setMode('tree')">Binary Tree</li>
+                <li id="li-graph" onclick="setMode('graph')">Graph (Network)</li>
+            </ul>
+
+            <span class="nav-label">Algorithms</span>
+            <ul>
+                <li onclick="runBubbleSort()">Bubble Sort</li>
+                <li onclick="runLinearSearch()">Linear Search</li>
+            </ul>
+        </aside>
+
+        <main class="workspace">
+            <div class="dashboard-grid">
+                <div class="controls">
+                    <div class="card">
+                        <h3 id="panel-title">Stack Operations</h3>
+                        <input type="text" id="val-input" placeholder="Enter Value">
+                        <button class="btn btn-add" onclick="handleInsert()">Insert / Push</button>
+                        <button class="btn" style="background:var(--accent)" onclick="handleDelete()">Delete / Pop</button>
+                        
+                        <hr style="margin:15px 0; opacity:0.1">
+                        <input type="text" id="find-input" placeholder="Target to find...">
+                        <button class="btn btn-algo" onclick="runLinearSearch()">Search</button>
+                    </div>
+
+                    <div class="card">
+                        <h3>Console Log</h3>
+                        <div id="log" class="log">Initializing...</div>
+                    </div>
+                </div>
+
+                <div class="canvas" id="canvas">
+                    <div id="viz-container" style="display:flex; gap:10px; align-items:center; justify-content:center; flex-wrap:wrap; width:100%; height:100%;"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let data = [];
+        let mode = 'stack';
+        const sleep = (ms) => new Promise(res => setTimeout(res, ms));
+
+        function setMode(m) {
+            mode = m;
+            data = [];
+            document.querySelectorAll('.sidebar li').forEach(l => l.classList.remove('active'));
+            document.getElementById('li-'+m).classList.add('active');
+            document.getElementById('panel-title').innerText = m.toUpperCase() + " Operations";
+            render();
+        }
+
+        function handleInsert() {
+            const val = document.getElementById('val-input').value;
+            if(!val) return;
+            data.push(val);
+            render();
+            addLog(`Inserted: ${val}`);
+        }
+
+        function handleDelete() {
+            if(data.length === 0) return;
+            const res = (mode === 'stack') ? data.pop() : data.shift();
+            addLog(`Removed: ${res}`);
+            render();
+        }
+
+        function addLog(msg) {
+            const l = document.getElementById('log');
+            l.innerHTML += `<div>> ${msg}</div>`;
+            l.scrollTop = l.scrollHeight;
+        }
+
+        // --- DYNAMIC RENDERER ---
+
+        function render() {
+            const container = document.getElementById('viz-container');
+            container.innerHTML = '';
+            
+            if (mode === 'tree') {
+                renderTree();
+                return;
+            } else if (mode === 'graph') {
+                renderGraph();
+                return;
+            }
+
+            container.style.flexDirection = (mode === 'stack') ? 'column-reverse' : 'row';
+
+            data.forEach((val, i) => {
+                const node = document.createElement('div');
+                node.className = `node ${mode !== 'list' ? 'rect' : ''}`;
+                node.innerText = val;
+                
+                if (mode === 'list' && i < data.length - 1) {
+                    const arrow = document.createElement('div');
+                    arrow.innerHTML = "&nbsp;→&nbsp;";
+                    arrow.style.color = "var(--primary)";
+                    node.appendChild(arrow);
+                }
+                container.appendChild(node);
+            });
+        }
+
+        // --- TREE & GRAPH LOGIC ---
+
+        
+        function renderTree() {
+            const container = document.getElementById('viz-container');
+            container.style.flexDirection = 'column';
+            data.forEach((val, i) => {
+                const node = document.createElement('div');
+                node.className = 'node';
+                node.innerText = val;
+                node.style.margin = "10px";
+                container.appendChild(node);
+            });
+        }
+
+        
+        function renderGraph() {
+            const container = document.getElementById('viz-container');
+            container.style.display = 'block'; 
+            data.forEach((val, i) => {
+                const node = document.createElement('div');
+                node.className = 'node';
+                node.innerText = val;
+                node.style.position = 'absolute';
+                node.style.left = (Math.random() * 70 + 15) + "%";
+                node.style.top = (Math.random() * 70 + 15) + "%";
+                container.appendChild(node);
+            });
+        }
+
+        // --- ALGORITHMS ---
+
+        
+        async function runBubbleSort() {
+            addLog("Bubble Sort Started...");
+            let arr = [...data];
+            for (let i = 0; i < arr.length; i++) {
+                for (let j = 0; j < arr.length - i - 1; j++) {
+                    renderHighlight(j, j + 1);
+                    await sleep(600);
+                    if (Number(arr[j]) > Number(arr[j + 1])) {
+                        [arr[j], arr[j + 1]] = [arr[j + 1], arr[j]];
+                        data = [...arr];
+                        render();
+                    }
+                }
+            }
+            addLog("Sort Complete.");
+        }
+
+        async function runLinearSearch() {
+            const target = document.getElementById('find-input').value;
+            const nodes = document.querySelectorAll('.node');
+            addLog(`Searching for ${target}...`);
+            for (let i = 0; i < data.length; i++) {
+                nodes[i].classList.add('searching');
+                await sleep(500);
+                if (data[i] == target) {
+                    nodes[i].classList.replace('searching', 'found');
+                    addLog("Found!");
+                    return;
+                }
+                nodes[i].classList.remove('searching');
+            }
+            addLog("Not found.");
+        }
+
+        function renderHighlight(i, j) {
+            const nodes = document.querySelectorAll('.node');
+            if(nodes[i]) nodes[i].classList.add('searching');
+            if(nodes[j]) nodes[j].classList.add('searching');
+        }
+
+        addLog("Welcome to VizAlgo Pro.");
+        render();
+    </script>
+</body>
+</html>
